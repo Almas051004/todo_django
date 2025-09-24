@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ToDo</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap');
+
+        body {
+            background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            font-family: 'Roboto Mono', monospace;
+            overflow-x: hidden;
+        }
+        .task-card {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .task-card:hover {
+            transform: scale(1.02);
+            box-shadow: 0 8px 32px rgba(0, 255, 163, 0.3);
+        }
+        .task-input {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(0, 255, 163, 0.2);
+            color: #e2e8f0;
+            transition: border-color 0.3s ease;
+        }
+        .task-input:focus {
+            outline: none;
+            border-color: #00ffa3;
+        }
+        .scroll-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        .scroll-container::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        .scroll-container::-webkit-scrollbar-thumb {
+            background: #00ffa3;
+            border-radius: 3px;
+        }
+        .btn-primary {
+            background: #00ffa3;
+            color: #0f172a;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            background: #00cc82;
+            transform: translateY(-2px);
+        }
+        .btn-danger {
+            background: #ef4444;
+            color: #f8fafc;
+        }
+        .btn-danger:hover {
+            background: #b91c1c;
+        }
+        .btn-success {
+            background: #3b82f6;
+            color: #f8fafc;
+        }
+        .btn-success:hover {
+            background: #1d4ed8;
+        }
+        .header-glow {
+            text-shadow: 0 0 10px rgba(0, 255, 163, 0.5);
+        }
+        .animate-slide-in {
+            animation: slideIn 0.5s ease-out;
+        }
+        @keyframes slideIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col p-6">
+    <div class="max-w-5xl mx-auto w-full flex-1 flex flex-col">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold header-glow text-green-400 animate-slide-in">ToDo</h1>
+            <p class="text-gray-400 text-sm mt-2">{% now "j F Y" %}</p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col gap-6">
+            <!-- Task Input -->
+            <div class="animate-slide-in">
+                <form action="{% url 'addTask' %}" method="POST" class="flex flex-col sm:flex-row gap-3">
+                    {% csrf_token %}
+                    <input type="text" name="task" class="task-input flex-1 p-4 rounded-lg text-base" placeholder="Введите новую задачу">
+                    <button type="submit" class="btn-primary px-6 py-4 rounded-lg font-medium flex items-center gap-2">
+                        <i class="fa fa-plus"></i> Добавить
+                    </button>
+                </form>
+            </div>
+
+            <!-- Tasks Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-6">
+                <!-- Active Tasks -->
+                <div class="md:col-span-3">
+                    <h2 class="text-2xl font-semibold mb-4 text-green-400">Активные задачи</h2>
+                    <div class="scroll-container max-h-[600px] overflow-y-auto pr-2">
+                        {% for task in tasks %}
+                        <div class="task-card rounded-lg p-5 mb-4 flex justify-between items-center animate-slide-in">
+                            <span class="text-lg font-medium">{{ task.task }}</span>
+                            <div class="flex gap-2">
+                                <a href="{% url 'mark_as_done' task.pk %}" class="btn-success px-4 py-2 rounded-lg">
+                                    <i class="fa fa-check"></i>
+                                </a>
+                                <a href="{% url 'edit_task' task.pk %}" class="btn-primary px-4 py-2 rounded-lg">
+                                    <i class="fa fa-pencil"></i>
+                                </a>
+                                <a href="{% url 'delete_task' task.pk %}" class="btn-danger px-4 py-2 rounded-lg">
+                                    <i class="fa fa-trash"></i>
+                                </a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Completed Tasks -->
+                <div class="md:col-span-2">
+                    <h2 class="text-2xl font-semibold mb-4 text-green-400">Завершённые задачи</h2>
+                    <div class="scroll-container max-h-[600px] overflow-y-auto pr-2">
+                        {% for task in completed_tasks %}
+                        <div class="task-card rounded-lg p-5 mb-4 flex justify-between items-center animate-slide-in">
+                            <span class="text-lg font-medium line-through text-gray-500">{{ task.task }}</span>
+                            <a href="{% url 'mark_as_undone' task.pk %}" class="btn-danger px-4 py-2 rounded-lg">
+                                <i class="fa fa-times"></i>
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>
